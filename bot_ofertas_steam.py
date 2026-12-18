@@ -123,6 +123,10 @@ def embed_evento(n):
         "description": n.get("contents", "")[:500],
         "color": 0x7B2CBF,
     }
+    img = imagen_evento(n)
+    if img:
+        e["image"] = {"url": img}
+    return e
 
 
 def main():
