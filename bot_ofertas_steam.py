@@ -129,19 +129,48 @@ def embed_evento(n):
     return e
 
 
+def _responde(url):
+    import time as _t
+    for intento in range(2):
+        try:
+            t0 = _t.time()
+            req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+            ok = urllib.request.urlopen(req, timeout=20).status == 200
+            return ok, round(_t.time() - t0, 1)
+        except Exception:
+            if intento == 0:
+                _t.sleep(5)
+    return False, None
+
 def estado_steam():
     servicios = {"Tienda": "https://store.steampowered.com/",
                  "Comunidad": "https://steamcommunity.com/",
                  "API": "https://api.steampowered.com/ISteamWebAPIUtil/GetServerInfo/v1/"}
     resultado = {}
     for nombre, url in servicios.items():
-        try:
-            req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-            resultado[nombre] = urllib.request.urlopen(req, timeout=20).status == 200
-        except Exception:
-            resultado[nombre] = False
+        ok, seg = _responde(url)
+        resultado[nombre] = ok and (seg is None or seg < 5)
+    # Servidores de conexion (CM) por centro de datos
+    try:
+        import socket
+        d = fetch("https://api.steampowered.com/ISteamDirectory/GetCMListForConnect/v1/?cmtype=websockets")
+        por_dc = {}
+        for srv in d["response"]["serverlist"]:
+            por_dc.setdefault(srv["dc"], srv["endpoint"])
+        for dc, endpoint in list(por_dc.items())[:10]:
+            host, puerto = endpoint.rsplit(":", 1)
+            ok = False
+            for intento in range(2):
+                try:
+                    with socket.create_connection((host, int(puerto)), timeout=10):
+                        ok = True
+                    break
+                except Exception:
+                    pass
+            resultado[f"Conexion {dc}"] = ok
+    except Exception:
+        pass
     return resultado
-
 
 def main():
     try:
