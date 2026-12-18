@@ -9,7 +9,13 @@ CC = os.environ.get("STEAM_CC", "mx")
 LANG = os.environ.get("STEAM_LANG", "spanish")
 MIN_DISCOUNT = int(os.environ.get("MIN_DISCOUNT", "50"))
 TOKEN = os.environ.get("DISCORD_BOT_TOKEN", "")
-CHANNEL = os.environ.get("DISCORD_CHANNEL_ID", "")
+HILOS = {
+    "ofertas": "1583580910383792252",
+    "gratis": "1583581052276842669",
+    "eventos": "1583581197060284627",
+    "estado": "1583581326135525406",
+}
+CHANNEL = HILOS["ofertas"]
 
 def fetch(url):
     req = urllib.request.Request(url, headers={"User-Agent": "JuegoHispanoBot/0.1"})
@@ -67,7 +73,7 @@ def main():
         if clave not in vistos:
             nuevas.append((clave, i))
     embeds = [embed(i) for _, i in nuevas]
-    if not TOKEN or not CHANNEL:
+    if not TOKEN:
         print(json.dumps({"embeds": embeds}, ensure_ascii=False, indent=2))
         print(f"\n[prueba en seco] {len(embeds)} embeds, nada publicado")
         return
