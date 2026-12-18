@@ -135,7 +135,7 @@ def _responde(url):
         try:
             t0 = _t.time()
             req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-            ok = urllib.request.urlopen(req, timeout=20).status == 200
+            ok = urllib.request.urlopen(req, timeout=20).status in (200, 301, 302)
             return ok, round(_t.time() - t0, 1)
         except Exception:
             if intento == 0:
@@ -145,7 +145,10 @@ def _responde(url):
 def estado_steam():
     servicios = {"Tienda": "https://store.steampowered.com/",
                  "Comunidad": "https://steamcommunity.com/",
-                 "API": "https://api.steampowered.com/ISteamWebAPIUtil/GetServerInfo/v1/"}
+                 "API": "https://api.steampowered.com/ISteamWebAPIUtil/GetServerInfo/v1/",
+                 "Descargas": "https://api.steampowered.com/IContentServerDirectoryService/GetServersForSteamPipe/v1/?cell_id=0",
+                 "Inicio de sesion": "https://login.steampowered.com/",
+                 "Ayuda": "https://help.steampowered.com/"}
     resultado = {}
     for nombre, url in servicios.items():
         ok, seg = _responde(url)
