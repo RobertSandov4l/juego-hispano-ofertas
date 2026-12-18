@@ -92,7 +92,7 @@ def eventos():
     claves = ("sale", "fest", "rebajas", "festival")
     out = []
     for n in d.get("appnews", {}).get("newsitems", []):
-        if any(c in n["title"].lower() for c in claves):
+        if any(c in n["title"].lower() for c in claves) and n["date"] > __import__("time").time() - 7*86400:
             out.append(n)
     return out
 
