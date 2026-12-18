@@ -25,7 +25,11 @@ def fetch(url):
 def ofertas():
     data = fetch(f"https://store.steampowered.com/api/featuredcategories/?cc={CC}&l={LANG}")
     items = data.get("specials", {}).get("items", [])
-    return [i for i in items if i.get("discount_percent", 0) >= MIN_DISCOUNT]
+    vistos, out = set(), []
+    for i in items:
+        if i.get("discount_percent", 0) >= MIN_DISCOUNT and i["id"] not in vistos:
+            vistos.add(i["id"]); out.append(i)
+    return out
 
 def detalles(appid):
     try:
@@ -33,6 +37,28 @@ def detalles(appid):
         return d.get(str(appid), {}).get("data", {})
     except Exception:
         return {}
+
+def gratis():
+    import re
+    url = "https://store.steampowered.com/search/results/?query&start=0&count=50&specials=1&maxprice=free&json=1&cc=mx&l=spanish"
+    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+    d = json.load(urllib.request.urlopen(req, timeout=30))
+    out = []
+    for it in d.get("items", []):
+        m = re.search(r"/apps/(\d+)/", it.get("logo", ""))
+        if not m:
+            continue
+        appid = int(m.group(1))
+        det = detalles(appid)
+        if not det or det.get("type") != "game":
+            continue
+        po = det.get("price_overview") or {}
+        if po.get("discount_percent") == 100 and str(po.get("final_formatted", "")).lower() in ("gratuito", "free", "gratis"):
+            out.append({"id": appid, "name": det["name"], "discount_percent": 100,
+                        "original_price": po.get("initial", 0), "final_price": 0,
+                        "discount_expiration": None, "header_image": det.get("header_image", "")})
+    return out
+
 
 def embed(item):
     gratis = item["discount_percent"] == 100
@@ -73,9 +99,14 @@ def main():
         if clave not in vistos:
             nuevas.append((clave, i))
     embeds = [embed(i) for _, i in nuevas]
+    gratis_nuevos = []
+    for i in gratis():
+        clave = f"gratis:{i['id']}"
+        if clave not in vistos:
+            gratis_nuevos.append((clave, i))
     if not TOKEN:
-        print(json.dumps({"embeds": embeds}, ensure_ascii=False, indent=2))
-        print(f"\n[prueba en seco] {len(embeds)} embeds, nada publicado")
+        print(json.dumps({"ofertas": embeds, "gratis": [embed(i) for _, i in gratis_nuevos]}, ensure_ascii=False, indent=2))
+        print(f"\n[prueba en seco] {len(embeds)} ofertas, {len(gratis_nuevos)} gratis, nada publicado")
         return
     for e in embeds:
         body = json.dumps({"embeds": [e]}).encode()
@@ -85,7 +116,15 @@ def main():
             headers={"Content-Type": "application/json", "Authorization": f"Bot {TOKEN}",
                      "User-Agent": "JuegoHispanoBot/0.1"})
         urllib.request.urlopen(req, timeout=30).read()
-    for clave, i in nuevas:
+    for clave, i in gratis_nuevos:
+        body = json.dumps({"embeds": [embed(i)]}).encode()
+        req = urllib.request.Request(
+            f"https://discord.com/api/v10/channels/{HILOS['gratis']}/messages",
+            data=body, method="POST",
+            headers={"Content-Type": "application/json", "Authorization": f"Bot {TOKEN}",
+                     "User-Agent": "JuegoHispanoBot/0.1"})
+        urllib.request.urlopen(req, timeout=30).read()
+    for clave, i in nuevas + gratis_nuevos:
         historial.append({"clave": clave, "juego": i["name"]})
     json.dump(historial, open("historial.json", "w"), ensure_ascii=False, indent=2)
     print(f"publicados {len(embeds)}")
