@@ -16,6 +16,16 @@ HILOS = {
     "estado": "1583581326135525406",
 }
 CHANNEL = HILOS["ofertas"]
+ROLES = {
+    "ofertas": "1583593093964365844",
+    "gratis": "1583593107541200946",
+    "eventos": "1583593108812333117",
+    "estado": "1583593114113810566",
+}
+
+def mencion(seccion):
+    return {"content": f"<@&{ROLES[seccion]}>",
+            "allowed_mentions": {"roles": [ROLES[seccion]]}}
 
 def fetch(url):
     req = urllib.request.Request(url, headers={"User-Agent": "JuegoHispanoBot/0.1"})
@@ -202,7 +212,7 @@ def main():
         print(f"\n[prueba en seco] {len(embeds)} ofertas, {len(gratis_nuevos)} gratis, {len(eventos_nuevos)} eventos, nada publicado")
         return
     for e in embeds:
-        body = json.dumps({"embeds": [e]}).encode()
+        body = json.dumps({**mencion("ofertas"), "embeds": [e]}).encode()
         req = urllib.request.Request(
             f"https://discord.com/api/v10/channels/{CHANNEL}/messages",
             data=body, method="POST",
@@ -210,7 +220,7 @@ def main():
                      "User-Agent": "JuegoHispanoBot/0.1"})
         urllib.request.urlopen(req, timeout=30).read()
     for clave, i in gratis_nuevos:
-        body = json.dumps({"embeds": [embed(i, "Gratis para conservar")]}).encode()
+        body = json.dumps({**mencion("gratis"), "embeds": [embed(i, "Gratis para conservar")]}).encode()
         req = urllib.request.Request(
             f"https://discord.com/api/v10/channels/{HILOS['gratis']}/messages",
             data=body, method="POST",
@@ -218,7 +228,7 @@ def main():
                      "User-Agent": "JuegoHispanoBot/0.1"})
         urllib.request.urlopen(req, timeout=30).read()
     for clave, n in eventos_nuevos:
-        body = json.dumps({"embeds": [embed_evento(n)]}).encode()
+        body = json.dumps({**mencion("eventos"), "embeds": [embed_evento(n)]}).encode()
         req = urllib.request.Request(
             f"https://discord.com/api/v10/channels/{HILOS['eventos']}/messages",
             data=body, method="POST",
@@ -235,7 +245,7 @@ def main():
         desc = ("Servicios con problemas: " + ", ".join(caidos)) if caidos else "Todos los servicios responden correctamente."
         e = {"author": {"name": "Juego Hispano · Estado de Steam"}, "title": titulo,
              "description": desc, "color": 0xE63946 if caidos else 0x2A9D8F}
-        body = json.dumps({"embeds": [e]}).encode()
+        body = json.dumps({**mencion("estado"), "embeds": [e]}).encode()
         req = urllib.request.Request(
             f"https://discord.com/api/v10/channels/{HILOS['estado']}/messages",
             data=body, method="POST",
