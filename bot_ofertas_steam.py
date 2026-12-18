@@ -8,7 +8,8 @@ from datetime import datetime, timezone
 CC = os.environ.get("STEAM_CC", "mx")
 LANG = os.environ.get("STEAM_LANG", "spanish")
 MIN_DISCOUNT = int(os.environ.get("MIN_DISCOUNT", "50"))
-WEBHOOK = os.environ.get("DISCORD_WEBHOOK_URL", "")
+TOKEN = os.environ.get("DISCORD_BOT_TOKEN", "")
+CHANNEL = os.environ.get("DISCORD_CHANNEL_ID", "")
 
 def fetch(url):
     req = urllib.request.Request(url, headers={"User-Agent": "JuegoHispanoBot/0.1"})
@@ -56,13 +57,17 @@ def embed(item):
 
 def main():
     embeds = [embed(i) for i in ofertas()]
-    if not WEBHOOK:
+    if not TOKEN or not CHANNEL:
         print(json.dumps({"embeds": embeds}, ensure_ascii=False, indent=2))
         print(f"\n[prueba en seco] {len(embeds)} embeds, nada publicado")
         return
     for e in embeds:
         body = json.dumps({"embeds": [e]}).encode()
-        req = urllib.request.Request(WEBHOOK, data=body, headers={"Content-Type": "application/json"})
+        req = urllib.request.Request(
+            f"https://discord.com/api/v10/channels/{CHANNEL}/messages",
+            data=body, method="POST",
+            headers={"Content-Type": "application/json", "Authorization": f"Bot {TOKEN}",
+                     "User-Agent": "JuegoHispanoBot/0.1"})
         urllib.request.urlopen(req, timeout=30).read()
     print(f"publicados {len(embeds)}")
 
