@@ -16,10 +16,9 @@ jobs:
       - run: python bot_ofertas_steam.py
         env:
           DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
-          DISCORD_CHANNEL_ID: "1583573710789410888"
-- run: |
-    git config user.name "juego-hispano-bot"
-    git config user.email "bot@juegohispano.com"
-    git add historial.json
-    git diff --cached --quiet || git commit -m "Historial de ofertas publicadas"
-    git push
+      - run: |
+          git config user.name "juego-hispano-bot"
+          git config user.email "bot@juegohispano.com"
+          git add historial.json
+          git diff --cached --quiet || git commit -m "Historial de ofertas publicadas"
+          git push
