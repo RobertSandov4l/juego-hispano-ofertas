@@ -129,6 +129,20 @@ def embed_evento(n):
     return e
 
 
+def estado_steam():
+    servicios = {"Tienda": "https://store.steampowered.com/",
+                 "Comunidad": "https://steamcommunity.com/",
+                 "API": "https://api.steampowered.com/ISteamWebAPIUtil/GetServerInfo/v1/"}
+    resultado = {}
+    for nombre, url in servicios.items():
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+            resultado[nombre] = urllib.request.urlopen(req, timeout=20).status == 200
+        except Exception:
+            resultado[nombre] = False
+    return resultado
+
+
 def main():
     try:
         historial = json.load(open("historial.json"))
@@ -141,6 +155,10 @@ def main():
         if clave not in vistos:
             nuevas.append((clave, i))
     embeds = [embed(i) for _, i in nuevas]
+    estado = estado_steam()
+    estado_clave = "estado:" + ",".join(f"{k}={int(v)}" for k, v in estado.items())
+    ultimo_estado = next((h["clave"] for h in reversed(historial) if h["clave"].startswith("estado:")), None)
+    cambio_estado = estado_clave != ultimo_estado and ultimo_estado is not None
     eventos_nuevos = [(f"evento:{n['gid']}", n) for n in eventos() if f"evento:{n['gid']}" not in vistos]
     gratis_nuevos = []
     for i in gratis():
@@ -179,6 +197,21 @@ def main():
         historial.append({"clave": clave, "juego": i["name"]})
     for clave, n in eventos_nuevos:
         historial.append({"clave": clave, "juego": n["title"]})
+    if cambio_estado:
+        caidos = [k for k, v in estado.items() if not v]
+        titulo = "Steam presenta fallas" if caidos else "Steam volvió a la normalidad"
+        desc = ("Servicios con problemas: " + ", ".join(caidos)) if caidos else "Todos los servicios responden correctamente."
+        e = {"author": {"name": "Juego Hispano · Estado de Steam"}, "title": titulo,
+             "description": desc, "color": 0xE63946 if caidos else 0x2A9D8F}
+        body = json.dumps({"embeds": [e]}).encode()
+        req = urllib.request.Request(
+            f"https://discord.com/api/v10/channels/{HILOS['estado']}/messages",
+            data=body, method="POST",
+            headers={"Content-Type": "application/json", "Authorization": f"Bot {TOKEN}",
+                     "User-Agent": "JuegoHispanoBot/0.1"})
+        urllib.request.urlopen(req, timeout=30).read()
+    if estado_clave != ultimo_estado:
+        historial.append({"clave": estado_clave, "juego": "Estado de Steam"})
     json.dump(historial, open("historial.json", "w"), ensure_ascii=False, indent=2)
     print(f"publicados {len(embeds)}")
 
