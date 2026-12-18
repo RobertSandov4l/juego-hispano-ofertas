@@ -87,6 +87,25 @@ def embed(item, seccion="Ofertas"):
         "fields": fields,
     }
 
+def eventos():
+    d = fetch("https://api.steampowered.com/ISteamNews/GetNewsForApp/v2/?appid=593110&count=20&maxlength=600")
+    claves = ("sale", "fest", "rebajas", "festival")
+    out = []
+    for n in d.get("appnews", {}).get("newsitems", []):
+        if any(c in n["title"].lower() for c in claves):
+            out.append(n)
+    return out
+
+def embed_evento(n):
+    return {
+        "author": {"name": "Juego Hispano · Eventos"},
+        "title": n["title"],
+        "url": n["url"],
+        "description": n.get("contents", "")[:500],
+        "color": 0x7B2CBF,
+    }
+
+
 def main():
     try:
         historial = json.load(open("historial.json"))
@@ -99,6 +118,7 @@ def main():
         if clave not in vistos:
             nuevas.append((clave, i))
     embeds = [embed(i) for _, i in nuevas]
+    eventos_nuevos = [(f"evento:{n['gid']}", n) for n in eventos() if f"evento:{n['gid']}" not in vistos]
     gratis_nuevos = []
     for i in gratis():
         clave = f"gratis:{i['id']}"
@@ -106,7 +126,7 @@ def main():
             gratis_nuevos.append((clave, i))
     if not TOKEN:
         print(json.dumps({"ofertas": embeds, "gratis": [embed(i) for _, i in gratis_nuevos]}, ensure_ascii=False, indent=2))
-        print(f"\n[prueba en seco] {len(embeds)} ofertas, {len(gratis_nuevos)} gratis, nada publicado")
+        print(f"\n[prueba en seco] {len(embeds)} ofertas, {len(gratis_nuevos)} gratis, {len(eventos_nuevos)} eventos, nada publicado")
         return
     for e in embeds:
         body = json.dumps({"embeds": [e]}).encode()
@@ -124,8 +144,18 @@ def main():
             headers={"Content-Type": "application/json", "Authorization": f"Bot {TOKEN}",
                      "User-Agent": "JuegoHispanoBot/0.1"})
         urllib.request.urlopen(req, timeout=30).read()
+    for clave, n in eventos_nuevos:
+        body = json.dumps({"embeds": [embed_evento(n)]}).encode()
+        req = urllib.request.Request(
+            f"https://discord.com/api/v10/channels/{HILOS['eventos']}/messages",
+            data=body, method="POST",
+            headers={"Content-Type": "application/json", "Authorization": f"Bot {TOKEN}",
+                     "User-Agent": "JuegoHispanoBot/0.1"})
+        urllib.request.urlopen(req, timeout=30).read()
     for clave, i in nuevas + gratis_nuevos:
         historial.append({"clave": clave, "juego": i["name"]})
+    for clave, n in eventos_nuevos:
+        historial.append({"clave": clave, "juego": n["title"]})
     json.dump(historial, open("historial.json", "w"), ensure_ascii=False, indent=2)
     print(f"publicados {len(embeds)}")
 
