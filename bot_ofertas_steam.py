@@ -1,0 +1,70 @@
+#!/usr/bin/env python3
+"""Bot de ofertas Steam -> Discord (prueba en seco por defecto).
+Lee ofertas destacadas de Steam (MX, español) y arma embeds de Discord.
+Sin webhook configurado solo imprime los embeds que enviaría."""
+import json, os, urllib.request
+from datetime import datetime, timezone
+
+CC = os.environ.get("STEAM_CC", "mx")
+LANG = os.environ.get("STEAM_LANG", "spanish")
+MIN_DISCOUNT = int(os.environ.get("MIN_DISCOUNT", "50"))
+WEBHOOK = os.environ.get("DISCORD_WEBHOOK_URL", "")
+
+def fetch(url):
+    req = urllib.request.Request(url, headers={"User-Agent": "JuegoHispanoBot/0.1"})
+    with urllib.request.urlopen(req, timeout=30) as r:
+        return json.load(r)
+
+def ofertas():
+    data = fetch(f"https://store.steampowered.com/api/featuredcategories/?cc={CC}&l={LANG}")
+    items = data.get("specials", {}).get("items", [])
+    return [i for i in items if i.get("discount_percent", 0) >= MIN_DISCOUNT]
+
+def detalles(appid):
+    try:
+        d = fetch(f"https://store.steampowered.com/api/appdetails?appids={appid}&cc={CC}&l={LANG}")
+        return d.get(str(appid), {}).get("data", {})
+    except Exception:
+        return {}
+
+def embed(item):
+    gratis = item["discount_percent"] == 100
+    det = detalles(item["id"])
+    tipo = {"game": "Juego", "dlc": "DLC", "demo": "Demo"}.get(det.get("type"), "Juego")
+    titulo_oferta = f"Gratis para conservar ({tipo})" if gratis else f"-{item['discount_percent']}% ({tipo})"
+    fields = []
+    if det.get("publishers"):
+        fields.append({"name": "Editor", "value": ", ".join(det["publishers"]), "inline": False})
+    if not gratis:
+        fields.append({"name": "Precio", "value": f"~~${item['original_price']/100:,.2f}~~ ${item['final_price']/100:,.2f} MXN", "inline": False})
+    if item.get("discount_expiration"):
+        fin = datetime.fromtimestamp(item["discount_expiration"], tz=timezone.utc).strftime("%d/%m/%y")
+        fields.append({"name": "La oferta termina", "value": fin, "inline": False})
+    subs = [sub for g in det.get("package_groups", []) for sub in g.get("subs", [])]
+    sub = min(subs, key=lambda x: x.get("price_in_cents_with_discount", 10**9), default=None)
+    if sub:
+        titulo_oferta += f" `!addlicense ASF s/{sub['packageid']}`"
+    return {
+        "author": {"name": "Juego Hispano · Ofertas"},
+        "title": item["name"],
+        "url": f"https://store.steampowered.com/app/{item['id']}/",
+        "description": f"**{titulo_oferta}**",
+        "color": 0x7B2CBF,
+        "thumbnail": {"url": item.get("large_capsule_image") or item.get("header_image", "")},
+        "fields": fields,
+    }
+
+def main():
+    embeds = [embed(i) for i in ofertas()]
+    if not WEBHOOK:
+        print(json.dumps({"embeds": embeds}, ensure_ascii=False, indent=2))
+        print(f"\n[prueba en seco] {len(embeds)} embeds, nada publicado")
+        return
+    for e in embeds:
+        body = json.dumps({"embeds": [e]}).encode()
+        req = urllib.request.Request(WEBHOOK, data=body, headers={"Content-Type": "application/json"})
+        urllib.request.urlopen(req, timeout=30).read()
+    print(f"publicados {len(embeds)}")
+
+if __name__ == "__main__":
+    main()
