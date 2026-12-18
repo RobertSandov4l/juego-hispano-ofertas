@@ -60,7 +60,7 @@ def gratis():
     return out
 
 
-def embed(item):
+def embed(item, seccion="Ofertas"):
     gratis = item["discount_percent"] == 100
     det = detalles(item["id"])
     tipo = {"game": "Juego", "dlc": "DLC", "demo": "Demo"}.get(det.get("type"), "Juego")
@@ -78,7 +78,7 @@ def embed(item):
     if sub:
         titulo_oferta += f" `!addlicense ASF s/{sub['packageid']}`"
     return {
-        "author": {"name": "Juego Hispano · Ofertas"},
+        "author": {"name": f"Juego Hispano · {seccion}"},
         "title": item["name"],
         "url": f"https://store.steampowered.com/app/{item['id']}/",
         "description": f"**{titulo_oferta}**",
@@ -117,7 +117,7 @@ def main():
                      "User-Agent": "JuegoHispanoBot/0.1"})
         urllib.request.urlopen(req, timeout=30).read()
     for clave, i in gratis_nuevos:
-        body = json.dumps({"embeds": [embed(i)]}).encode()
+        body = json.dumps({"embeds": [embed(i, "Gratis para conservar")]}).encode()
         req = urllib.request.Request(
             f"https://discord.com/api/v10/channels/{HILOS['gratis']}/messages",
             data=body, method="POST",
