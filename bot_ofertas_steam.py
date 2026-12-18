@@ -198,9 +198,12 @@ def main():
             nuevas.append((clave, i))
     embeds = [embed(i) for _, i in nuevas]
     estado = estado_steam()
-    estado_clave = "estado:" + ",".join(f"{k}={int(v)}" for k, v in estado.items())
+    principales = {k: v for k, v in estado.items() if not k.startswith("Conexion ")}
+    caidos_ahora = sorted(k for k, v in principales.items() if not v)
+    estado_clave = "estado:" + (",".join(caidos_ahora) if caidos_ahora else "ok")
     ultimo_estado = next((h["clave"] for h in reversed(historial) if h["clave"].startswith("estado:")), None)
-    cambio_estado = estado_clave != ultimo_estado and ultimo_estado is not None
+    # Solo avisar al caer, y al recuperarse una sola vez tras una caida avisada
+    cambio_estado = ultimo_estado is not None and estado_clave != ultimo_estado and (bool(caidos_ahora) or ultimo_estado != "estado:ok")
     eventos_nuevos = [(f"evento:{n['gid']}", n) for n in eventos() if f"evento:{n['gid']}" not in vistos]
     gratis_nuevos = []
     for i in gratis():
@@ -240,7 +243,7 @@ def main():
     for clave, n in eventos_nuevos:
         historial.append({"clave": clave, "juego": n["title"]})
     if cambio_estado:
-        caidos = [k for k, v in estado.items() if not v]
+        caidos = caidos_ahora
         titulo = "Steam presenta fallas" if caidos else "Steam volvió a la normalidad"
         desc = ("Servicios con problemas: " + ", ".join(caidos)) if caidos else "Todos los servicios responden correctamente."
         e = {"author": {"name": "Juego Hispano · Estado de Steam"}, "title": titulo,
