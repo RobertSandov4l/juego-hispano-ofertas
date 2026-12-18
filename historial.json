@@ -26,5 +26,9 @@
   {
     "clave": "estado:Tienda=1,Comunidad=1,API=1,Descargas=1,Inicio de sesion=1,Ayuda=1,Conexion atl3=1,Conexion iad1=1,Conexion dfw2=1,Conexion ord1=1,Conexion sea1=1,Conexion lax1=1,Conexion lhr1=1,Conexion par1=1",
     "juego": "Estado de Steam"
+  },
+  {
+    "clave": "estado:Tienda=1,Comunidad=1,API=1,Descargas=1,Inicio de sesion=1,Ayuda=1,Conexion sea1=1,Conexion lax1=1,Conexion ord1=1,Conexion dfw2=1,Conexion atl3=1,Conexion iad1=1,Conexion lhr1=1,Conexion par1=1",
+    "juego": "Estado de Steam"
   }
 ]
