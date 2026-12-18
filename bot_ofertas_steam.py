@@ -96,8 +96,27 @@ def eventos():
             out.append(n)
     return out
 
+def imagen_evento(n):
+    import re
+    t = n["title"].lower()
+    temporada = next((x for x in ("winter", "spring", "summer", "autumn") if x in t), None)
+    if not temporada:
+        return None
+    import datetime
+    for anio in (datetime.date.today().year, datetime.date.today().year - 1):
+        try:
+            req = urllib.request.Request(f"https://store.steampowered.com/sale/{temporada}{anio}",
+                                         headers={"User-Agent": "Mozilla/5.0"})
+            html = urllib.request.urlopen(req, timeout=30).read().decode("utf-8", "ignore")
+            m = re.search(r'property="og:image" content="([^"]+)"', html)
+            if m:
+                return m.group(1)
+        except Exception:
+            pass
+    return None
+
 def embed_evento(n):
-    return {
+    e = {
         "author": {"name": "Juego Hispano · Eventos"},
         "title": n["title"],
         "url": n["url"],
