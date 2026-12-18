@@ -56,7 +56,17 @@ def embed(item):
     }
 
 def main():
-    embeds = [embed(i) for i in ofertas()]
+    try:
+        historial = json.load(open("historial.json"))
+    except Exception:
+        historial = []
+    vistos = {h["clave"] for h in historial}
+    nuevas = []
+    for i in ofertas():
+        clave = f"oferta:{i['id']}:{i['discount_percent']}:{i.get('discount_expiration')}"
+        if clave not in vistos:
+            nuevas.append((clave, i))
+    embeds = [embed(i) for _, i in nuevas]
     if not TOKEN or not CHANNEL:
         print(json.dumps({"embeds": embeds}, ensure_ascii=False, indent=2))
         print(f"\n[prueba en seco] {len(embeds)} embeds, nada publicado")
@@ -69,6 +79,9 @@ def main():
             headers={"Content-Type": "application/json", "Authorization": f"Bot {TOKEN}",
                      "User-Agent": "JuegoHispanoBot/0.1"})
         urllib.request.urlopen(req, timeout=30).read()
+    for clave, i in nuevas:
+        historial.append({"clave": clave, "juego": i["name"]})
+    json.dump(historial, open("historial.json", "w"), ensure_ascii=False, indent=2)
     print(f"publicados {len(embeds)}")
 
 if __name__ == "__main__":
