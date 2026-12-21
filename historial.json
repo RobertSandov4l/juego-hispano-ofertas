@@ -78,5 +78,9 @@
   {
     "clave": "oferta:3768760:50:1799085600",
     "juego": "007 First Light"
+  },
+  {
+    "clave": "estado:API",
+    "juego": "Estado de Steam"
   }
 ]
