@@ -98,5 +98,9 @@
   {
     "clave": "estado:Inicio de sesion",
     "juego": "Estado de Steam"
+  },
+  {
+    "clave": "estado:ok",
+    "juego": "Estado de Steam"
   }
 ]
