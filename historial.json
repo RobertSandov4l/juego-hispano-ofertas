@@ -130,5 +130,9 @@
   {
     "clave": "oferta:2215430:50:1799085600",
     "juego": "Ghost of Tsushima: VERSIÓN DEL DIRECTOR"
+  },
+  {
+    "clave": "estado:Tienda",
+    "juego": "Estado de Steam"
   }
 ]
