@@ -134,5 +134,9 @@
   {
     "clave": "estado:Tienda",
     "juego": "Estado de Steam"
+  },
+  {
+    "clave": "estado:ok",
+    "juego": "Estado de Steam"
   }
 ]
