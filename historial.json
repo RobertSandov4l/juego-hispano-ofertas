@@ -146,5 +146,9 @@
   {
     "clave": "estado:ok",
     "juego": "Estado de Steam"
+  },
+  {
+    "clave": "estado:Ayuda",
+    "juego": "Estado de Steam"
   }
 ]
