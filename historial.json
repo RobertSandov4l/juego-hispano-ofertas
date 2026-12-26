@@ -138,5 +138,9 @@
   {
     "clave": "estado:ok",
     "juego": "Estado de Steam"
+  },
+  {
+    "clave": "estado:API",
+    "juego": "Estado de Steam"
   }
 ]
