@@ -154,5 +154,9 @@
   {
     "clave": "estado:ok",
     "juego": "Estado de Steam"
+  },
+  {
+    "clave": "oferta:1144200:60:1799085600",
+    "juego": "Ready or Not"
   }
 ]
