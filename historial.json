@@ -194,5 +194,9 @@
   {
     "clave": "oferta:252490:50:1799085600",
     "juego": "Rust"
+  },
+  {
+    "clave": "estado:Ayuda",
+    "juego": "Estado de Steam"
   }
 ]
